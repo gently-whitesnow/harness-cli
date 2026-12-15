@@ -17,6 +17,26 @@ public sealed class MarkdownInventoryTests
     }
 
     [Fact]
+    public void Only_vendor_beside_a_tracked_go_module_is_excluded()
+    {
+        using var repository = Fixtures.Compliant()
+            .WriteFile("service/go.mod", "module example.com/service\n")
+            .WriteFile("service/vendor/lib/CLAUDE.md", "# Not a symlink\n")
+            .WriteFile("service/vendor/lib/notes.md", "# Vendored\n")
+            .WriteFile("service/internal/vendor/notes.md", "# Authored\n")
+            .WriteFile("other/vendor/notes.md", "# Authored\n")
+            .Commit()
+            .WriteFile("other/go.mod", "module example.com/other\n");
+
+        var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", "docs.policy");
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.False(run.OutputContains("service/vendor/"), run.Output);
+        Assert.True(run.OutputContains("service/internal/vendor/notes.md"), run.Output);
+        Assert.True(run.OutputContains("other/vendor/notes.md"), run.Output);
+    }
+
+    [Fact]
     public void Other_tracked_markdown_fails_the_run()
     {
         using var repository = Fixtures.Compliant()

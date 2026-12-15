@@ -9,6 +9,7 @@ namespace Harness.Git;
 internal sealed class GitRepository : IRepository
 {
     private readonly Dictionary<string, string> blobs = new(StringComparer.Ordinal);
+    private readonly GoVendor goVendor;
 
     private IReadOnlyList<string>? untracked;
 
@@ -17,6 +18,7 @@ internal sealed class GitRepository : IRepository
         RootPath = rootPath;
         TrackedEntries = trackedEntries;
         ReadDuration = readDuration;
+        goVendor = new GoVendor(trackedEntries);
     }
 
     public string RootPath { get; }
@@ -25,6 +27,8 @@ internal sealed class GitRepository : IRepository
 
     public EvidenceKind Classify(TrackedEntry entry)
         => EvidenceClassifier.Classify(entry, [], ReadTrackedText);
+
+    public bool IsGoVendor(string path) => goVendor.Contains(path);
 
     /// <summary>Reads commit messages in oldest-first order from an explicit revision range.</summary>
     public (IReadOnlyList<(string ObjectId, string Message)>? Commits, string? Failure) ReadCommits(

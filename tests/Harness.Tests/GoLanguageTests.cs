@@ -245,6 +245,47 @@ public sealed class GoLanguageTests
         Assert.True(run.OutputContains(".golangci.yml:16: silences every linter for path `.*_mock\\.go$` via issues.exclude-files at one address"), run.Output);
     }
 
+    [Theory]
+    [InlineData(".golangci.yml", "issues:\n  exclude-dirs: [internal/legacy]\n")]
+    [InlineData(".golangci.yaml", "issues:\n  exclude-dirs: [internal/legacy]\n")]
+    [InlineData(".golangci.toml", "[issues]\nexclude-dirs = [\"internal/legacy\"]\n")]
+    public void Vendored_golangci_config_is_skipped_and_authored_config_is_read(string name, string config)
+    {
+        using var repository = Fixtures.Compliant()
+            .WriteFile("service/go.mod", GoModule)
+            .WriteFile("service/app.go", "package app\n")
+            .WriteFile("service/vendor/lib/" + name, config)
+            .WriteFile("other/vendor/lib/" + name, config)
+            .Commit()
+            .WriteFile("other/go.mod", GoModule);
+
+        var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", LintSuppressions);
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.True(run.OutputContains("other/vendor/lib/" + name), run.Output);
+        Assert.False(run.OutputContains("service/vendor/lib/" + name), run.Output);
+    }
+
+    [Fact]
+    public void Vendored_go_functions_do_not_enter_duplication_or_function_size()
+    {
+        var large = "func Large() {\n" + Lines(250, line => $"\t_ = {line} + 1") + "}\n";
+        using var repository = Fixtures.Compliant()
+            .WriteFile("service/go.mod", GoModule)
+            .WriteFile("service/app.go", Chain("app", "Build", "v"))
+            .WriteFile("service/vendor/lib/lib.go", Chain("lib", "Assemble", "w") + large)
+            .Commit();
+
+        foreach (var check in new[] { Duplication, "functions.go" })
+        {
+            var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", check);
+
+            Assert.Equal(0, run.ExitCode);
+            Assert.False(run.OutputContains("not applicable"), run.Output);
+            Assert.True(run.OutputContains("ToolchainIgnored: service/vendor/lib/lib.go"), run.Output);
+        }
+    }
+
     [Fact]
     public void A_v2_yaml_configuration_reads_default_none_and_exclusions_rules()
     {

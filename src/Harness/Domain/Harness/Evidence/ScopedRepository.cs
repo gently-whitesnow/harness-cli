@@ -48,6 +48,9 @@ internal sealed class ScopedRepository : IRepository
     public EvidenceKind Classify(TrackedEntry entry)
         => EvidenceClassifier.Classify(entry, [], ReadTrackedText);
 
+    public bool IsGoVendor(string path)
+        => sources.TryGetValue(path, out var source) && repository.IsGoVendor(source.Path);
+
     public TimeSpan ReadDuration => repository.ReadDuration;
 
     public IReadOnlyList<TrackedEntry> Ancestors(string fileName)

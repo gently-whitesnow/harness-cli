@@ -338,6 +338,7 @@ internal static class GateEngine
             return result;
         }
 
+        public bool IsGoVendor(string path) => repository.IsGoVendor(path);
         public IReadOnlyList<TrackedEntry> Ancestors(string fileName) => repository.Ancestors(fileName);
         public (IReadOnlyList<(string ObjectId, string Message)>? Commits, string? Failure) ReadCommits(string revisionRange)
             => repository.ReadCommits(revisionRange);

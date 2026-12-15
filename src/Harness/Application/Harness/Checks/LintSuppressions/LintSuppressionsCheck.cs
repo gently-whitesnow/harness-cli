@@ -59,7 +59,9 @@ internal sealed partial class LintSuppressionsCheck(IGoSources sources) : IRepos
             }
         }
 
-        foreach (var entry in Configs.SelectMany(context.Tracked).OrderBy(entry => entry.Path, StringComparer.Ordinal))
+        foreach (var entry in Configs.SelectMany(context.Tracked)
+            .Where(entry => !context.Repository.IsGoVendor(entry.Path))
+            .OrderBy(entry => entry.Path, StringComparer.Ordinal))
         {
             var (text, readFailure) = context.Repository.ReadTrackedText(entry);
             if (text is null)
