@@ -23,7 +23,7 @@ Standalone CLI, который держит одну и ту же harness-рам
 
 ## Контракт и доказательства
 
-`version` фиксирует релиз (`"4.0.0"`) или `"latest"`. Бинарь исполняет только свой контракт; другой pin даёт `Incomplete`, а мигрирует только `harness upgrade` ([ADR-0023](adrs/0023-release-version-as-the-verification-contract.md), [ADR-0032](adrs/0032-topology-over-thresholds.md)). `harness init` детектирует оси по git-индексу (`--languages` заменяет детекцию) и пишет все проверки как `required` ([ADR-0058](adrs/0058-required-initial-frame.md)).
+`version` фиксирует релиз (`"4.0.1"`) или `"latest"`. Бинарь исполняет только свой контракт; другой pin даёт `Incomplete`, а мигрирует только `harness upgrade` ([ADR-0023](adrs/0023-release-version-as-the-verification-contract.md), [ADR-0032](adrs/0032-topology-over-thresholds.md)). `harness init` детектирует оси по git-индексу (`--languages` заменяет детекцию) и пишет все проверки как `required` ([ADR-0058](adrs/0058-required-initial-frame.md)).
 
 Доказательство — только tracked-файл: созданный без `git add` файл невидим. Проверка обязана объявить читаемые по имени файлы в `Evidence` и читать через `context.Tracked`/`context.Nearest` ([ADR-0026](adrs/0026-untracked-evidence-is-named-in-the-report.md)).
 
