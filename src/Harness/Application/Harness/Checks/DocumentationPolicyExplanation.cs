@@ -46,8 +46,9 @@ internal static class DocumentationPolicyExplanation
           other *.md   blocking violation by default.
 
         Evidence
-          Every Git-tracked Markdown is considered, so generated, vendored and build-output
-          content cannot create noise. Symbolic links are read from the Git index, so a
+          The check inventories Git-tracked Markdown. Go vendor trees, testdata/ fixtures
+          under tracked go.mod files, and assets matched by //go:embed directives in
+          tracked Go source outside vendor/ are out of scope. Symbolic links are read from the Git index, so a
           regular-file copy, a chained link, a broken link, an absolute link and a link to
           another target are all distinguishable from a correct direct relative link.
           Non-Markdown contracts such as OpenAPI documents and schemas are out of scope.

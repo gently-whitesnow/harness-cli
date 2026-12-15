@@ -1,3 +1,4 @@
+using Harness.Infrastructure.Languages.Go;
 using Harness.Repository;
 
 namespace Harness.Git;
@@ -9,16 +10,17 @@ namespace Harness.Git;
 internal sealed class GitRepository : IRepository
 {
     private readonly Dictionary<string, string> blobs = new(StringComparer.Ordinal);
-    private readonly GoVendor goVendor;
+    private readonly GoModulePaths goModules;
 
     private IReadOnlyList<string>? untracked;
+    private (IReadOnlySet<string> Paths, string? Failure)? goEmbeddedMarkdown;
 
     private GitRepository(string rootPath, IReadOnlyList<TrackedEntry> trackedEntries, TimeSpan readDuration)
     {
         RootPath = rootPath;
         TrackedEntries = trackedEntries;
         ReadDuration = readDuration;
-        goVendor = new GoVendor(trackedEntries);
+        goModules = new GoModulePaths(trackedEntries);
     }
 
     public string RootPath { get; }
@@ -28,7 +30,12 @@ internal sealed class GitRepository : IRepository
     public EvidenceKind Classify(TrackedEntry entry)
         => EvidenceClassifier.Classify(entry, [], ReadTrackedText);
 
-    public bool IsGoVendor(string path) => goVendor.Contains(path);
+    public bool IsGoVendor(string path) => goModules.ContainsVendor(path);
+
+    public bool IsGoTestData(string path) => goModules.ContainsTestData(path);
+
+    public (IReadOnlySet<string> Paths, string? Failure) ReadGoEmbeddedMarkdown()
+        => goEmbeddedMarkdown ??= GoEmbedAssets.FindMarkdown(this);
 
     /// <summary>Reads commit messages in oldest-first order from an explicit revision range.</summary>
     public (IReadOnlyList<(string ObjectId, string Message)>? Commits, string? Failure) ReadCommits(

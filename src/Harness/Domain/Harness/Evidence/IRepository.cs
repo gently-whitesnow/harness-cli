@@ -13,6 +13,9 @@ internal interface IRepository
     EvidenceKind Classify(TrackedEntry entry);
 
     bool IsGoVendor(string path);
+    bool IsGoTestData(string path);
+
+    (IReadOnlySet<string> Paths, string? Failure) ReadGoEmbeddedMarkdown();
 
     /// <summary>
     /// The tracked copies of one file name in the directories above this repository's root,

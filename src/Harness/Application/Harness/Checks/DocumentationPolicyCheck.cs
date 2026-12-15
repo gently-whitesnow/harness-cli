@@ -4,7 +4,7 @@ using Harness.Repository;
 namespace Harness.Checks;
 
 /// <summary>Audits the Markdown documentation policy from the Git index, so generated and
-/// vendored content stays out of scope and symbolic links are judged by what Git stores.</summary>
+/// vendored content and Go assets stay out of scope and symbolic links are judged by what Git stores.</summary>
 internal sealed partial class DocumentationPolicyCheck : IRepositoryCheck
 {
     private const int WordLimit = DocumentationPolicyExplanation.WordLimit;
@@ -90,21 +90,27 @@ internal sealed partial class DocumentationPolicyCheck : IRepositoryCheck
             ReviewEntryPoint(entry);
         }
 
-        /// <summary>
-        /// Judges tracked Markdown outside Go vendor trees and the root rules.
-        /// </summary>
         public void ReviewRemainingMarkdown()
         {
-            foreach (var entry in repository.TrackedEntries)
+            var markdown = repository.TrackedEntries.Where(entry => IsMarkdown(entry.Path)
+                && entry.Path is not (RootDocument or AgentEntryPoint)
+                && !entry.Path.StartsWith(AdrDirectory, StringComparison.Ordinal)
+                && !repository.IsGoVendor(entry.Path)
+                && !repository.IsGoTestData(entry.Path)).ToList();
+            if (markdown.Count == 0)
             {
-                if (!IsMarkdown(entry.Path)
-                    || entry.Path is RootDocument or AgentEntryPoint
-                    || entry.Path.StartsWith(AdrDirectory, StringComparison.Ordinal)
-                    || repository.IsGoVendor(entry.Path))
-                {
-                    continue;
-                }
+                return;
+            }
 
+            var (embedded, failure) = repository.ReadGoEmbeddedMarkdown();
+            if (failure is not null)
+            {
+                RecordEvidenceGap(failure);
+                return;
+            }
+
+            foreach (var entry in markdown.Where(entry => !embedded.Contains(entry.Path)))
+            {
                 Review(entry);
             }
         }

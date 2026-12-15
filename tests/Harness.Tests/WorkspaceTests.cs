@@ -4,6 +4,27 @@ namespace Harness.Tests;
 
 public sealed class WorkspaceTests
 {
+    [Fact]
+    public void Go_assets_resolve_in_the_project_scope_and_testdata_sees_an_ancestor_module()
+    {
+        using var repository = Workspace("server/testdata/app", "server/service")
+            .WriteFile("server/go.mod", "module example.com/server\n")
+            .WriteFile("server/testdata/app/input.md", "fixture")
+            .WriteFile("server/assets.go", "package server\nimport _ \"embed\"\n//go:embed service/shared.md\nvar shared string\n")
+            .WriteFile("server/service/assets.go", "package service\nimport _ \"embed\"\n//go:embed asset.md\nvar asset string\n")
+            .WriteFile("server/service/asset.md", "asset")
+            .WriteFile("server/service/shared.md", "asset in a separate frame")
+            .WriteFile("asset.md", "root document")
+            .Commit();
+
+        var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", "docs.policy");
+
+        Assert.Equal(1, run.ExitCode);
+        var violation = Assert.Single(run.Output.Split('\n'), line => line.Contains("unexpected tracked Markdown", StringComparison.Ordinal));
+        Assert.Contains("violation  asset.md:", violation, StringComparison.Ordinal);
+        Assert.DoesNotContain("input.md", run.Output, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("off")]
     [InlineData("advisory")]

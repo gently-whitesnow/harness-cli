@@ -51,6 +51,16 @@ internal sealed class ScopedRepository : IRepository
     public bool IsGoVendor(string path)
         => sources.TryGetValue(path, out var source) && repository.IsGoVendor(source.Path);
 
+    public bool IsGoTestData(string path)
+        => sources.TryGetValue(path, out var source) && repository.IsGoTestData(source.Path);
+
+    public (IReadOnlySet<string> Paths, string? Failure) ReadGoEmbeddedMarkdown()
+    {
+        // Go resolves assets before the harness assigns files to frames.
+        var (paths, failure) = repository.ReadGoEmbeddedMarkdown();
+        return (paths.Where(Owns).Select(Local).ToHashSet(StringComparer.Ordinal), failure);
+    }
+
     public TimeSpan ReadDuration => repository.ReadDuration;
 
     public IReadOnlyList<TrackedEntry> Ancestors(string fileName)
