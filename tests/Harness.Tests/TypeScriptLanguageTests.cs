@@ -251,6 +251,47 @@ public sealed class TypeScriptLanguageTests
         Assert.True(run.OutputContains("unresolved: 0"), run.Output);
     }
 
+    [Theory]
+    [InlineData("@example/tsconfig/base.json", """{"name":"@example/tsconfig"}""")]
+    [InlineData("@example/tsconfig/preset", """{"name":"@example/tsconfig","exports":{"./preset":{"default":"./base.json"}}}""")]
+    [InlineData("@example/tsconfig/presets/base", """{"name":"@example/tsconfig","exports":{"./presets/*":"./*.json"}}""")]
+    [InlineData("@example/tsconfig", """{"name":"@example/tsconfig","exports":"./base.json"}""")]
+    public void Workspace_tsconfig_extends_supplies_aliases_to_both_graph_checks(string specifier, string manifest)
+    {
+        using var repository = Fixtures.Compliant()
+            .WriteFile("packages/tsconfig/package.json", manifest)
+            .WriteFile("packages/tsconfig/base.json", """{"extends":"./shared.json"}""")
+            .WriteFile("packages/tsconfig/shared.json", """{"compilerOptions":{"baseUrl":"../..","paths":{"@shared/*":["src/shared/*"]}}}""")
+            .WriteFile("apps/web/tsconfig.json", $$"""{"extends":"{{specifier}}","include":["src"]}""")
+            .WriteFile("apps/web/src/app.ts", "import { value } from '@shared/value';\nexport const app = value;\n")
+            .WriteFile("src/shared/value.ts", "export const value = 1;\n")
+            .Commit();
+
+        foreach (var check in new[] { "complexity.typescript", "dependencies.typescript" })
+        {
+            var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", check);
+
+            Assert.Equal(0, run.ExitCode);
+            Assert.True(run.OutputContains("unresolved: 0"), run.Output);
+        }
+    }
+
+    [Fact]
+    public void Workspace_tsconfig_extends_requires_a_tracked_target()
+    {
+        using var repository = Fixtures.Compliant()
+            .WriteFile("packages/tsconfig/package.json", """{"name":"@example/tsconfig"}""")
+            .WriteFile("apps/web/tsconfig.json", """{"extends":"@example/tsconfig/base.json"}""")
+            .WriteFile("apps/web/src/app.ts", "import { value } from '@shared/value';\nexport const app = value;\n")
+            .Commit()
+            .WriteFile("packages/tsconfig/base.json", """{"compilerOptions":{"baseUrl":"."}}""");
+
+        var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", "complexity.typescript");
+
+        Assert.Equal(2, run.ExitCode);
+        Assert.True(run.OutputContains("extends is not tracked: '@example/tsconfig/base.json'"), run.Output);
+    }
+
     [Fact]
     public void Coverage_prints_the_missing_typescript_axis_fragment()
     {

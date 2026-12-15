@@ -91,9 +91,7 @@ internal sealed partial class DocumentationPolicyCheck : IRepositoryCheck
         }
 
         /// <summary>
-        /// Judges every tracked Markdown document the root rules did not already own. The
-        /// three cross-vendor names an agent opens by itself keep their meaning at any
-        /// depth, so the directory a document lives in decides nothing on its own.
+        /// Judges tracked Markdown outside Go vendor trees and the root rules.
         /// </summary>
         public void ReviewRemainingMarkdown()
         {
@@ -101,7 +99,8 @@ internal sealed partial class DocumentationPolicyCheck : IRepositoryCheck
             {
                 if (!IsMarkdown(entry.Path)
                     || entry.Path is RootDocument or AgentEntryPoint
-                    || entry.Path.StartsWith(AdrDirectory, StringComparison.Ordinal))
+                    || entry.Path.StartsWith(AdrDirectory, StringComparison.Ordinal)
+                    || repository.IsGoVendor(entry.Path))
                 {
                     continue;
                 }

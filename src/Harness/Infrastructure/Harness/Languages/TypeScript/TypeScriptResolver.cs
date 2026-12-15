@@ -22,15 +22,17 @@ internal sealed class TypeScriptResolver
     public TypeScriptResolver(IRepository repository)
     {
         this.repository = repository;
-        tracked = repository.TrackedEntries.Where(entry => !entry.IsSymbolicLink).ToDictionary(entry => entry.Path, StringComparer.Ordinal);
-        foreach (var path in tracked.Keys.Where(path => Path.GetFileName(path) is "tsconfig.json" or "jsconfig.json"))
-        {
-            ReadConfig(path, []);
-        }
-
+        tracked = repository.TrackedEntries
+            .Where(entry => !entry.IsSymbolicLink && !entry.Path.Split('/').Contains("node_modules", StringComparer.Ordinal))
+            .ToDictionary(entry => entry.Path, StringComparer.Ordinal);
         foreach (var entry in tracked.Values.Where(entry => Path.GetFileName(entry.Path) == "package.json"))
         {
             ReadPackage(entry);
+        }
+
+        foreach (var path in tracked.Keys.Where(path => Path.GetFileName(path) is "tsconfig.json" or "jsconfig.json"))
+        {
+            ReadConfig(path, []);
         }
     }
 
@@ -64,7 +66,7 @@ internal sealed class TypeScriptResolver
             return configured;
         }
 
-        if (ResolveWorkspacePackage(clean) is { } workspace)
+        if (ResolveWorkspacePackage(clean, PackageName(clean), Probe, respectExports: false) is { } workspace)
         {
             return workspace;
         }
@@ -145,47 +147,70 @@ internal sealed class TypeScriptResolver
         return config.HasBaseUrl ? Probe(Join(config.BaseUrl, specifier)) : null;
     }
 
-    private string? ResolveWorkspacePackage(string specifier)
+    private static string PackageName(string specifier)
+        => string.Join('/', specifier.Split('/').Take(specifier.StartsWith('@') ? 2 : 1));
+
+    private string? ResolveWorkspacePackage(string specifier, string name, Func<string, string?> probe, bool respectExports)
     {
-        foreach (var (name, root) in packages.OrderByDescending(pair => pair.Key.Length))
+        if (!packages.TryGetValue(name, out var root))
         {
-            if (specifier != name && !specifier.StartsWith(name + "/", StringComparison.Ordinal))
-            {
-                continue;
-            }
+            return null;
+        }
 
-            var subpath = specifier == name ? "." : "./" + specifier[(name.Length + 1)..];
-            if (packageExports.TryGetValue(name, out var exports))
+        var relative = specifier == name ? "" : specifier[(name.Length + 1)..];
+        if (packageExports.TryGetValue(name, out var exports))
+        {
+            var subpath = relative.Length == 0 ? "." : "./" + relative;
+            foreach (var (pattern, target) in exports)
             {
-                foreach (var (pattern, target) in exports)
+                var star = pattern.IndexOf('*');
+                if (star < 0 && pattern != subpath)
                 {
-                    var star = pattern.IndexOf('*');
-                    if (star < 0 && pattern != subpath)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (star >= 0 && (!subpath.StartsWith(pattern[..star], StringComparison.Ordinal)
-                        || !subpath.EndsWith(pattern[(star + 1)..], StringComparison.Ordinal)))
-                    {
-                        continue;
-                    }
+                if (star >= 0 && (subpath.Length < pattern.Length - 1
+                    || !subpath.StartsWith(pattern[..star], StringComparison.Ordinal)
+                    || !subpath.EndsWith(pattern[(star + 1)..], StringComparison.Ordinal)))
+                {
+                    continue;
+                }
 
-                    var captured = star < 0 ? "" : subpath[star..(subpath.Length - (pattern.Length - star - 1))];
-                    if (Probe(Join(root, target.Replace("*", captured, StringComparison.Ordinal))) is { } exported)
-                    {
-                        return exported;
-                    }
+                var captured = star < 0 ? "" : subpath[star..(subpath.Length - (pattern.Length - star - 1))];
+                if (probe(Join(root, target.Replace("*", captured, StringComparison.Ordinal))) is { } exported)
+                {
+                    return exported;
                 }
             }
 
-            if (Probe(Join(root, specifier == name ? "" : specifier[(name.Length + 1)..])) is { } packagePath)
+            if (respectExports)
             {
-                return packagePath;
+                return null;
             }
         }
 
-        return null;
+        return probe(Join(root, relative));
+    }
+
+    private string? ProbeConfig(string path)
+    {
+        var candidate = path.EndsWith(".json", StringComparison.Ordinal) ? path : path + ".json";
+        return tracked.ContainsKey(candidate) ? candidate : null;
+    }
+
+    private Config? ReadParentConfig(string directory, string path, string extends, HashSet<string> visiting)
+    {
+        var packageName = PackageName(extends);
+        var target = packages.ContainsKey(packageName)
+            ? ResolveWorkspacePackage(extends, packageName, ProbeConfig, respectExports: true)
+            : ProbeConfig(Join(directory, extends));
+        if (target is null)
+        {
+            failures.Add($"{path}: extends is not tracked: '{extends}'");
+            return null;
+        }
+
+        return ReadConfig(target, visiting);
     }
 
     private Config? SelectConfig(string file)
@@ -220,7 +245,7 @@ internal sealed class TypeScriptResolver
             Config? parent = null;
             if (GetString(root, "extends") is { } extends)
             {
-                parent = ReadConfig(Join(directory, extends.EndsWith(".json", StringComparison.Ordinal) ? extends : extends + ".json"), visiting);
+                parent = ReadParentConfig(directory, path, extends, visiting);
             }
 
             var options = GetObject(root, "compilerOptions");
@@ -285,9 +310,10 @@ internal sealed class TypeScriptResolver
             if (GetString(root, "name") is { } name)
             {
                 packages[name] = directory;
-                packageExports[name] = new Dictionary<string, string>(StringComparer.Ordinal);
+                packageExports.Remove(name);
                 if (root.TryGetProperty("exports", out var exported))
                 {
+                    packageExports[name] = new Dictionary<string, string>(StringComparer.Ordinal);
                     if (PackageTarget(exported) is { } main)
                     {
                         packageExports[name]["."] = main;

@@ -12,6 +12,8 @@ internal interface IRepository
 
     EvidenceKind Classify(TrackedEntry entry);
 
+    bool IsGoVendor(string path);
+
     /// <summary>
     /// The tracked copies of one file name in the directories above this repository's root,
     /// nearest first, as `../`-prefixed entries. A whole repository has nothing above it; a
