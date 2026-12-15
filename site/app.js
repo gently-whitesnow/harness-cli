@@ -1,4 +1,4 @@
-/* Harness CLI landing · contract 4.0.1 · English at /, Russian at /ru/ · no dependencies. */
+/* Harness CLI landing · contract 4.0.2 · English at /, Russian at /ru/ · no dependencies. */
 (function () {
   'use strict';
 
