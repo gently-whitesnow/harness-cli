@@ -125,6 +125,8 @@ public sealed class NestedAgentDocumentTests
     {
         using var repository = Fixtures.Compliant()
             .WriteLines("skills/billing-report/SKILL.md", 282)
+            .WriteLines("apps/web/skills/billing-report/SKILL.md", 282)
+            .WriteLines("apps/web/.agents/skills/billing-report/SKILL.md", 21)
             .WriteLines(".claude/skills/billing-report/SKILL.md", 21)
             .Commit();
 
@@ -132,6 +134,23 @@ public sealed class NestedAgentDocumentTests
 
         Assert.Equal(0, run.ExitCode);
         Assert.False(run.OutputContains("SKILL.md"), run.Output);
+    }
+
+    [Fact]
+    public void Skill_documents_require_exactly_one_name_below_skills()
+    {
+        using var repository = Fixtures.Compliant()
+            .WriteFile("apps/web/skills/SKILL.md", "# Missing name\n")
+            .WriteFile("apps/web/skills/report/notes/SKILL.md", "# Extra directory\n")
+            .WriteFile("apps/web/myskills/report/SKILL.md", "# Wrong directory\n")
+            .Commit();
+
+        var run = HarnessCli.RunVerbose(repository.Path, "check", "--only", "docs.policy");
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.True(run.OutputContains("apps/web/skills/SKILL.md"), run.Output);
+        Assert.True(run.OutputContains("apps/web/skills/report/notes/SKILL.md"), run.Output);
+        Assert.True(run.OutputContains("apps/web/myskills/report/SKILL.md"), run.Output);
     }
 
     [Fact]

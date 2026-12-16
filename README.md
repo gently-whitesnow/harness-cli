@@ -38,7 +38,7 @@ The script picks the build for macOS arm64 or Linux x64/arm64 (glibc or musl), v
 sha256 and puts it in `~/.local/bin/harness` without sudo. It is a NativeAOT binary: no .NET
 runtime, only Git. The same command updates it and, inside a framed repository, runs `harness setup`.
 
-`HARNESS_VERSION=4.0.2` installs a given release, `HARNESS_INSTALL_DIR` changes the directory,
+`HARNESS_VERSION=4.0.3` installs a given release, `HARNESS_INSTALL_DIR` changes the directory,
 `HARNESS_NO_SETUP=1` skips clone setup. `sh -s -- --scope clone` installs into the clone's
 `<git-common-dir>/harness/bin/`, where the `commit-msg` hook looks before `PATH`.
 
@@ -66,7 +66,7 @@ A C# repository where `Orders` and `Billing` use each other and a stray `NOTES.m
 ```text
 $ harness check --only dependencies.csharp,docs.policy --verbose
 FAIL  /work/shop
-  harness 4.0.2 · repository pins 4.0.2
+  harness 4.0.3 · repository pins 4.0.3
    CHECK ID             FINDINGS
 ❌ docs.policy                 1
     violation  NOTES.md: unexpected tracked Markdown; remove it, fold navigation into
@@ -103,7 +103,7 @@ projects. [ADR-0060](adrs/0060-explicit-workspace-projects.md)
 
 ## Contract version
 
-`version` pins one contract for the workspace (`"4.0.2"`); `"latest"` follows the installed
+`version` pins one contract for the workspace (`"4.0.3"`); `"latest"` follows the installed
 binary. A binary runs only its own contract, and any other pin exits with `2`.
 `harness upgrade` raises the pin, migrates the frame schema and prints the migration route.
 [ADR-0023](adrs/0023-release-version-as-the-verification-contract.md)
@@ -114,7 +114,7 @@ GitLab:
 
 ```yaml
 harness:
-  image: ghcr.io/gently-whitesnow/harness:4.0.2
+  image: ghcr.io/gently-whitesnow/harness:4.0.3
   script:
     - harness check
     - harness commits check "$CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA"

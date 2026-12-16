@@ -174,13 +174,8 @@ internal sealed partial class DocumentationPolicyCheck : IRepositoryCheck
             EnforceWordLimit(entry);
         }
 
-        private static bool IsSkillPath(string path)
-        {
-            var parts = path.Split('/');
-            return parts.Length == 3 && parts[0] == "skills" && parts[1].Length > 0
-                || parts.Length == 4 && (parts[0] is ".agents" or ".claude")
-                    && parts[1] == "skills" && parts[2].Length > 0;
-        }
+        private static bool IsSkillPath(string path) =>
+            path.Split('/') is [.., "skills", { Length: > 0 }, SkillDocument];
 
         private void ReviewInstructionDocument(TrackedEntry entry)
         {
