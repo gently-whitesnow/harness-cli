@@ -1,4 +1,4 @@
-/* Harness CLI landing · contract 4.0.2 · English at /, Russian at /ru/ · no dependencies. */
+/* Harness CLI landing · contract 4.0.3 · English at /, Russian at /ru/ · no dependencies. */
 (function () {
   'use strict';
 
@@ -60,8 +60,8 @@
       ru: 'ADR как запись решения: четыре цифры и непрерывные уникальные номера, статус, дата и разделы; settings.adrs.shape задаёт fencedBlockLineLimit (по умолчанию 20 строк на один блок кода).',
     }, adr: ['0066-adr-shape-as-decision-record.md', '0070-contract-4-goodhart-filter.md'] },
     { id: 'docs.policy', group: 'common', axis: null, summary: {
-      en: 'Short AGENTS.md, README.md and README.<language>.md beside it up to 1200 words (immune to blank-line deletion); CLAUDE.md is a direct relative symlink to the sibling AGENTS.md. Decisions live in adrs/, skills in skills/<name>/SKILL.md and mirrors, DESIGN.md and forge files are allowed without a limit. Any other Markdown is a violation.',
-      ru: 'Короткие AGENTS.md, README.md и перевод README.<язык>.md рядом с ним до 1200 слов (не обходится удалением пустых строк); CLAUDE.md — прямой относительный симлинк на соседний AGENTS.md. Решения живут в adrs/, навыки — в skills/<name>/SKILL.md и зеркалах, DESIGN.md и файлы форджа разрешены без лимита. Прочий Markdown запрещён.',
+      en: 'Short AGENTS.md, README.md and README.<language>.md beside it up to 1200 words (immune to blank-line deletion); CLAUDE.md is a direct relative symlink to the sibling AGENTS.md. Decisions live in adrs/, skills in skills/<name>/SKILL.md at any depth, DESIGN.md and forge files are allowed without a limit. Any other Markdown is a violation.',
+      ru: 'Короткие AGENTS.md, README.md и перевод README.<язык>.md рядом с ним до 1200 слов (не обходится удалением пустых строк); CLAUDE.md — прямой относительный симлинк на соседний AGENTS.md. Решения живут в adrs/, навыки — в skills/<name>/SKILL.md на любой глубине, DESIGN.md и файлы форджа разрешены без лимита. Прочий Markdown запрещён.',
     }, adr: ['0010-documentation-policy.md', '0025-nested-agent-documents.md', '0061-forge-and-design-documents.md', '0068-readme-translations.md', '0070-contract-4-goodhart-filter.md'] },
     { id: 'commits.setup', group: 'common', axis: null, summary: {
       en: 'Checks that the commit template and commit-msg hook are active for the whole clone, and that the harness the hook resolves at commit time exists and matches the pin. Setup: harness setup.',

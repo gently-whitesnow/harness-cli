@@ -28,10 +28,9 @@ internal static class DocumentationPolicyExplanation
                        README.ru.md, README.pt-BR.md or README.zh-Hans.md; allowed only beside
                        a tracked README.md in the same directory and carries the same
                        {WordLimit}-word limit.
-          SKILL.md     allowed only at skills/<name>/SKILL.md and the agent toolchain
-                       mirrors .agents/skills/<name>/SKILL.md and
-                       .claude/skills/<name>/SKILL.md; not measured: a skill is a payload
-                       loaded on demand for one task, not navigation carried in every context.
+          SKILL.md     allowed at skills/<name>/SKILL.md at any depth, including
+                       .agents/skills/<name>/SKILL.md and .claude/skills/<name>/SKILL.md.
+                       Skills load on demand and have no word limit.
           DESIGN.md    allowed at any depth and not measured: a design document is opened
                        for a UI task, and its size is set by the design system it records.
           adrs/**.md   allowed as durable architectural decisions; adrs.shape checks the form.
